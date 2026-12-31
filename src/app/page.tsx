@@ -4,7 +4,7 @@ export const dynamic = 'force-dynamic';
 
 import { useState } from "react";
 import styles from "./page.module.css";
-import { MAX_DOMAIN_LENGTH, validateDomains } from "@/lib/validation";
+import { MAX_DOMAIN_LENGTH, hasValidDomainLength, validateDomains } from "@/lib/validation";
 
 interface DomainResult {
   domain: string;
@@ -77,6 +77,9 @@ export default function Home() {
   };
 
   const currentValidation = validateDomains(domain.trim());
+  const exceedsDomainLength = domain.split(',').some(
+    (part) => part && !hasValidDomainLength(part.toLowerCase())
+  );
   const isSubmitDisabled =
     loading ||
     !domain.trim() ||
@@ -99,9 +102,7 @@ export default function Home() {
               const sanitized = e.target.value
                 .replace(/\s/g, "")
                 .replace(/[^a-zA-Z0-9.,\-áéíóúñÁÉÍÓÚÑ]/g, "");
-              const parts = sanitized.split(',');
-              const capped = parts.map(p => p.slice(0, MAX_DOMAIN_LENGTH));
-              setDomain(capped.join(','));
+              setDomain(sanitized);
             }}
             placeholder="devschile.cl"
             className={styles.input}
@@ -112,6 +113,11 @@ export default function Home() {
         </form>
         <p className={styles.hint}>¿Ansioso? Busca hartos, sepáralos por coma (beerjs, huemul, generacv.cl)</p>
 
+        {exceedsDomainLength && (
+          <p role="alert" className={styles.error}>
+            Máximo {MAX_DOMAIN_LENGTH} caracteres por nombre, sin contar .CL (en codificación ACE para tildes y ñ).
+          </p>
+        )}
         {error && <p className={styles.error}>{error}</p>}
 
         {results && (
