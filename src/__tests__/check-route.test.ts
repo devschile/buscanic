@@ -48,20 +48,30 @@ describe('🌐 POST /api/check', () => {
       expect(mocks.writes, 'Should query whois once').toEqual([`${'a'.repeat(30)}.cl\r\n`])
     })
 
-    it('[LENGTH] ✓ Queries whois for exactly 56 characters', async () => {
-      const domain = 'a'.repeat(53) + '.cl'
-      const res = await post({ domain })
+    it('[LENGTH] ✓ Queries whois for exactly 63 label characters, with or without .cl', async () => {
+      const label = 'a'.repeat(63)
+      const domain = label + '.cl'
+      const res = await post({ domains: [label, domain] })
       const data = await res.json()
-      expect(data.results[0].invalid, 'Should accept 56 chars').toBe(false)
-      expect(mocks.writes, 'Should query whois once').toEqual([`${domain}\r\n`])
+      expect(data.results.map((r: { invalid: boolean }) => r.invalid)).toEqual([false, false])
+      expect(mocks.writes).toEqual([`${domain}\r\n`, `${domain}\r\n`])
     })
 
-    it('[LENGTH] ✗ Flags 57 characters as invalid without querying whois', async () => {
-      const domain = 'a'.repeat(54) + '.cl'
-      const res = await post({ domain })
+    it('[LENGTH] ✗ Flags 64 characters as invalid without querying whois', async () => {
+      const label = 'a'.repeat(64)
+      const res = await post({ domains: [label, label + '.cl'] })
       const data = await res.json()
-      expect(data.results[0].invalid, 'Should flag 57 chars as invalid').toBe(true)
-      expect(mocks.writes, 'Should not open a whois query').toEqual([])
+      expect(data.results.map((r: { invalid: boolean }) => r.invalid)).toEqual([true, true])
+      expect(mocks.writes).toEqual([])
+    })
+
+    it('[LENGTH] Enforces the ACE limit for IDN labels without truncation', async () => {
+      const valid = 'ñ'.repeat(57) + '.cl'
+      const invalid = 'ñ'.repeat(58) + '.cl'
+      const res = await post({ domains: [valid, invalid] })
+      const data = await res.json()
+      expect(data.results.map((r: { invalid: boolean }) => r.invalid)).toEqual([false, true])
+      expect(mocks.writes).toEqual([`${valid}\r\n`])
     })
   })
 

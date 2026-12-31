@@ -17,8 +17,8 @@ describe('🔍 Domain Validation Module', () => {
   })
 
   describe('📏 Domain Length Limit', () => {
-    it('[LENGTH] ✓ Exposes a 56 character limit', () => {
-      expect(MAX_DOMAIN_LENGTH, 'Limit should be 56 characters').toBe(56)
+    it('[LENGTH] ✓ Exposes a 63 character label limit', () => {
+      expect(MAX_DOMAIN_LENGTH, 'Limit should be 63 characters').toBe(63)
     })
 
     it('[LENGTH] ✓ Accepts a domain longer than the old 16 char limit', () => {
@@ -27,30 +27,30 @@ describe('🔍 Domain Validation Module', () => {
       expect(result, `Should accept 20 chars (old limit was 16) → ${input}`).toEqual([input])
     })
 
-    it('[LENGTH] ✓ Accepts a domain of exactly 56 characters', () => {
-      const input = 'a'.repeat(53) + '.cl'
-      expect(input.length).toBe(56)
-      const result = validateDomains(input)
-      expect(result, `Should accept exactly 56 chars → ${input}`).toEqual([input])
+    it('[LENGTH] ✓ Accepts 63-character labels with and without .cl', () => {
+      const label = 'a'.repeat(63)
+      expect(validateDomains(label)).toEqual([label])
+      expect(validateDomains(label + '.cl')).toEqual([label + '.cl'])
     })
 
-    it('[LENGTH] ✗ Rejects a domain of 57 characters', () => {
-      const input = 'a'.repeat(54) + '.cl'
-      expect(input.length).toBe(57)
-      const result = validateDomains(input)
-      expect(result, `Should reject 57 chars → ${input}`).toBeNull()
+    it('[LENGTH] ✗ Rejects a label of 64 characters with or without .cl', () => {
+      const label = 'a'.repeat(64)
+      expect(validateDomains(label)).toBeNull()
+      expect(validateDomains(label + '.cl')).toBeNull()
     })
 
-    it('[LENGTH] ✗ Rejects the whole input when only one domain is too long', () => {
-      const input = 'devschile.cl,' + 'a'.repeat(57)
-      const result = validateDomains(input)
-      expect(result, `Should reject if any domain exceeds 56 chars → [${input}]`).toBeNull()
+    it('[LENGTH] ✗ Rejects the whole input when only one label is too long', () => {
+      expect(validateDomains('devschile.cl,' + 'a'.repeat(64))).toBeNull()
     })
 
     it('[LENGTH] ✓ Applies the limit per domain, not to the whole input', () => {
-      const input = Array.from({ length: 5 }, () => 'a'.repeat(56)).join(',')
-      const result = validateDomains(input)
-      expect(result, 'Should accept 5 domains of 56 chars each').toHaveLength(5)
+      const input = Array.from({ length: 5 }, () => 'a'.repeat(63) + '.cl').join(',')
+      expect(validateDomains(input)).toHaveLength(5)
+    })
+
+    it('[LENGTH] Counts encoded ACE characters for internationalized names', () => {
+      expect(validateDomains('ñ'.repeat(57) + '.cl')).toEqual(['ñ'.repeat(57) + '.cl'])
+      expect(validateDomains('ñ'.repeat(58) + '.cl')).toBeNull()
     })
   })
 
@@ -73,7 +73,7 @@ describe('🔍 Domain Validation Module', () => {
     it('[SAFE] ✓ isValidDomainPart mirrors the whitelist and length', () => {
       expect(isValidDomainPart('café-niño.cl'), 'Tildes, ñ and hyphen are valid').toBe(true)
       expect(isValidDomainPart(''), 'Empty string is not a valid part').toBe(false)
-      expect(isValidDomainPart('a'.repeat(57)), '57 chars is not valid').toBe(false)
+      expect(isValidDomainPart('a'.repeat(64)), '64-char label is not valid').toBe(false)
     })
   })
 
